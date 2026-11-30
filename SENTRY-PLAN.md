@@ -26,7 +26,7 @@ TypeScript + Vite + Canvas, Node/Vitest for tests, plain web app with no paid se
 Keep packages/core pure TypeScript (no DOM/canvas); expose SignalTideCore.createGame(seed), step(input), state, and events; wrap it in a browser extension, game shell, or other host by injecting a canvas/renderer adapter.
 
 ## Steps
-- [ ] 1. Scaffold Vite TypeScript app with package.json, vitest, and npm test
+- [x] 1. Scaffold Vite TypeScript app with package.json, vitest, and npm test
 - [ ] 2. Implement seeded RNG and daily-seed utility with unit tests
 - [ ] 3. Implement pure core model: signal, receiver, path, obstacles, and update loop
 - [ ] 4. Add interference system: noise bands, gusts, and fade zones with deterministic tests
