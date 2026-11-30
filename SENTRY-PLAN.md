@@ -29,7 +29,7 @@ Keep packages/core pure TypeScript (no DOM/canvas); expose SignalTideCore.create
 - [x] 1. Scaffold Vite TypeScript app with package.json, vitest, and npm test
 - [x] 2. Implement seeded RNG and daily-seed utility with unit tests
 - [x] 3. Implement pure core model: signal, receiver, path, obstacles, and update loop
-- [ ] 4. Add interference system: noise bands, gusts, and fade zones with deterministic tests
+- [x] 4. Add interference system: noise bands, gusts, and fade zones with deterministic tests
 - [ ] 5. Add scoring, lives, win/loss, streaks, and localStorage persistence
 - [ ] 6. Build canvas renderer and keyboard/mouse/touch input
 - [ ] 7. Add HUD and screens: start, daily seed, pause, game over, results

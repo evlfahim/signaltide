@@ -1,7 +1,9 @@
 /** Pure core model: signal, receiver, path, obstacles, update loop. No DOM. */
 import { createRng, range, int } from './rng'
+import { WORLD } from './constants'
+import { buildInterference, noiseForce, inZone, type Interference } from './interference'
 
-export const WORLD = { width: 1000, height: 600, wall: 40 } as const
+export { WORLD }
 
 export interface Obstacle {
   x: number
@@ -40,6 +42,7 @@ export interface GameState {
   signal: Signal
   receiver: Receiver
   obstacles: Obstacle[]
+  interference: Interference
   lives: number
   score: number
   events: GameEvent[]
@@ -83,6 +86,7 @@ function buildObstacles(seed: string): Obstacle[] {
 
 export function createGame(seed: string): Game {
   const rng = createRng(`${seed}:receiver`)
+  const interference = buildInterference(seed)
   const receiverH = range(rng, 90, 150)
   const receiverY = range(rng, WORLD.wall + receiverH / 2 + 10, WORLD.height - WORLD.wall - receiverH / 2 - 10)
 
@@ -100,6 +104,7 @@ export function createGame(seed: string): Game {
     },
     receiver: { x: WORLD.width - 70, y: receiverY, h: receiverH },
     obstacles: buildObstacles(seed),
+    interference,
     lives: START_LIVES,
     score: 0,
     events: [],
@@ -120,7 +125,17 @@ export function createGame(seed: string): Game {
 
     // Horizontal: auto-forward, player can nudge
     const fwd = input.right ? 1.35 : input.left ? 0.55 : 1
-    s.vx = SIGNAL_SPEED * fwd
+    // Gusts modify forward speed inside their zone
+    let gustMult = 1
+    for (const g of state.interference.gusts) {
+      if (inZone(s.x, g)) gustMult += g.force
+    }
+    s.vx = SIGNAL_SPEED * fwd * Math.max(0.3, gustMult)
+
+    // Noise bands add vertical jitter
+    for (const band of state.interference.noiseBands) {
+      if (inZone(s.x, band)) s.vy += noiseForce(band, state.time) * stepDt
+    }
 
     s.y += s.vy * stepDt
     s.x += s.vx * stepDt
@@ -155,8 +170,13 @@ export function createGame(seed: string): Game {
       }
     }
 
-    // Score: distance travelled
-    state.score = Math.max(state.score, Math.floor(s.x))
+    // Fade zones reduce score gain (signal weakens)
+    let fade = 1
+    for (const z of state.interference.fadeZones) {
+      if (inZone(s.x, z)) fade = 0.4
+    }
+    // Score: distance travelled, reduced in fade zones
+    state.score = Math.max(state.score, Math.floor(s.x * fade))
 
     // Win: reach receiver
     if (state.status === 'playing' && s.x + s.r >= state.receiver.x) {
