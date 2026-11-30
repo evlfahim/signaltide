@@ -32,7 +32,7 @@ Keep packages/core pure TypeScript (no DOM/canvas); expose SignalTideCore.create
 - [x] 4. Add interference system: noise bands, gusts, and fade zones with deterministic tests
 - [x] 5. Add scoring, lives, win/loss, streaks, and localStorage persistence
 - [x] 6. Build canvas renderer and keyboard/mouse/touch input
-- [ ] 7. Add HUD and screens: start, daily seed, pause, game over, results
+- [x] 7. Add HUD and screens: start, daily seed, pause, game over, results
 - [ ] 8. Add shareable seed code and local leaderboard
 - [ ] 9. Add accessibility, reduced motion, responsive layout, and performance pass
 - [ ] 10. Extract plugin boundary: export core API and DOM-free adapter
