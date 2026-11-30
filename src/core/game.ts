@@ -34,6 +34,7 @@ export type GameEvent =
   | { type: 'win' }
   | { type: 'lose' }
   | { type: 'life'; lives: number }
+  | { type: 'gameover'; won: boolean; score: number }
 
 export interface GameState {
   seed: string
@@ -163,7 +164,7 @@ export function createGame(seed: string): Game {
           state.events.push({ type: 'hit', obstacle: i }, { type: 'life', lives: state.lives })
           if (state.lives <= 0) {
             state.status = 'lost'
-            state.events.push({ type: 'lose' })
+            state.events.push({ type: 'lose' }, { type: 'gameover', won: false, score: state.score })
           }
         }
         break
@@ -183,7 +184,8 @@ export function createGame(seed: string): Game {
       const ry = state.receiver
       if (Math.abs(s.y - ry.y) <= ry.h / 2 + s.r) {
         state.status = 'won'
-        state.events.push({ type: 'win' })
+        state.score += 500 // win bonus
+        state.events.push({ type: 'win' }, { type: 'gameover', won: true, score: state.score })
       } else {
         // Missed the receiver band: bounce back and lose a life
         s.x = ry.x - 60
@@ -194,7 +196,7 @@ export function createGame(seed: string): Game {
           state.events.push({ type: 'life', lives: state.lives })
           if (state.lives <= 0) {
             state.status = 'lost'
-            state.events.push({ type: 'lose' })
+            state.events.push({ type: 'lose' }, { type: 'gameover', won: false, score: state.score })
           }
         }
       }
