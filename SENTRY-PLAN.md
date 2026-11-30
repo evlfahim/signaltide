@@ -36,5 +36,5 @@ Keep packages/core pure TypeScript (no DOM/canvas); expose SignalTideCore.create
 - [x] 8. Add shareable seed code and local leaderboard
 - [x] 9. Add accessibility, reduced motion, responsive layout, and performance pass
 - [x] 10. Extract plugin boundary: export core API and DOM-free adapter
-- [ ] 11. Add smoke/e2e tests and a CI check script
+- [x] 11. Add smoke/e2e tests and a CI check script
 - [ ] 12. Write README with how to run, test, and turn SignalTide into a plugin
