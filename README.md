@@ -1,8 +1,27 @@
 # SignalTide
 
-A browser arcade where you steer a signal through static-filled channels to reach the receiver. Deterministic daily seeds, layered interference (noise bands, gusts, fade zones), and a pure TypeScript core make every run feel different without losing replayability.
+Steer a signal through static-filled channels to reach the receiver — a deterministic browser arcade with daily seeds and layered interference.
 
-## Quick start
+## Why SignalTide?
+
+| Alternative | Why SignalTide is better |
+| --- | --- |
+| Generic arcade clones that only move a sprite | Layered interference (noise bands, gusts, fade zones) changes the path every run, not just the sprite |
+| CodeSignal-style solution repos that stop at correctness | A playable experience: HUD, screens, streaks, leaderboard, accessibility — not just a passing test |
+| Static daily challenges with no interference or persistent identity | Date-seeded daily runs with shareable codes, plus persistent streaks and a local leaderboard |
+
+## Features
+
+- Deterministic daily seed (date-based) with a shareable code (`ST-YYYYMMDD-XXXXXX`)
+- Interference: noise bands, gusts, and fade zones that bend the signal and change scoring
+- Pure TypeScript core (no DOM) separate from the canvas UI
+- Keyboard, mouse, and touch controls
+- Score, lives, streaks, and a local leaderboard (localStorage)
+- Pause/resume, game over, and results screens
+- Accessible contrast, reduced-motion mode, and responsive layout
+- Plugin-ready core API with no DOM dependency
+
+## Install & run
 
 ```sh
 npm install
@@ -13,7 +32,7 @@ npm run preview  # serve the production build
 
 Open the printed URL, press Enter/Space to start, and steer with the arrow keys / WASD, mouse, or touch. `P` or `Esc` pauses.
 
-## Testing
+## Tests
 
 ```sh
 npm test         # vitest unit + smoke tests
@@ -23,7 +42,7 @@ npm run check    # typecheck + tests + build (CI gate)
 
 ## How it works
 
-- `src/core/` — pure TypeScript, no DOM. Seeded RNG (`rng.ts`), daily seed utility (`dailySeed.ts`), game model (`game.ts`), interference (`interference.ts`), streaks, persistence, announcements.
+- `src/core/` — pure TypeScript, no DOM: seeded RNG, daily-seed utility, game model, interference, streaks, persistence, announcements.
 - `src/adapters/host.ts` — DOM-free `SignalTideHost` + `HostAdapter` interface + `MemoryAdapter` for headless hosts.
 - `src/render/renderer.ts`, `src/input.ts`, `src/main.ts` — browser canvas renderer, input, and app wiring.
 - `test/` — unit tests and smoke/e2e tests.
@@ -44,10 +63,9 @@ The core is DOM-free and exported from the package root:
 import {
   createGame, createDailyGame, createGameFromCode,
   dailySeed, seedFromCode,
-  SignalTideHost, MemoryAdapter, // from 'signaltide/adapters/host'
 } from 'signaltide'
 
-const game = createGame('ST-20261130-A1B2C3') // or dailySeed().seed
+const game = createGame('signaltide:2026-11-30') // or dailySeed().seed
 const events = game.step({ up: true }, 1 / 60)
 console.log(game.state.score, game.state.status)
 ```
@@ -61,7 +79,7 @@ const adapter: HostAdapter = {
   render(state, events) { /* draw state.signal, state.receiver, ... */ },
   onGameOver(state) { /* show results */ },
 }
-const host = new SignalTideHost({ seed: 'ST-20261130-A1B2C3', adapter, getInput: () => ({ up: keys.up }) })
+const host = new SignalTideHost({ seed: 'signaltide:2026-11-30', adapter, getInput: () => ({ up: keys.up }) })
 // in your loop: host.tick(dt)
 ```
 
