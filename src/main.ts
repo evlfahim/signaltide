@@ -4,15 +4,20 @@ import { dailySeed, seedFromCode } from './core/dailySeed'
 import { CanvasRenderer } from './render/renderer'
 import { createInput } from './input'
 import { loadProgress, recordGameResult } from './persistence'
+import { announcementFor } from './core/announce'
 
 type Screen = 'start' | 'playing' | 'paused' | 'over'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 if (!app) throw new Error('#app missing')
 
-const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+let reducedMotion = motionQuery?.matches ?? false
+const onMotionChange = (e: MediaQueryListEvent) => { reducedMotion = e.matches }
+motionQuery?.addEventListener?.('change', onMotionChange)
 
 app.innerHTML = `
+  <a class="skip-link" href="#stage">Skip to game</a>
   <main class="shell">
     <header class="hud">
       <h1>SignalTide</h1>
@@ -22,10 +27,11 @@ app.innerHTML = `
         <span id="hud-lives">Lives 3</span>
       </div>
     </header>
-    <div class="stage">
-      <canvas id="game" width="1000" height="600" aria-label="SignalTide game canvas"></canvas>
+    <div class="stage" id="stage" tabindex="-1">
+      <canvas id="game" width="1000" height="600" role="img" aria-label="SignalTide game canvas"></canvas>
       <div class="overlay" id="overlay"></div>
     </div>
+    <p class="sr-only" id="sr-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <p class="hint">Arrow keys / WASD to steer · hold pointer to steer · P to pause</p>
   </main>`
 
@@ -34,6 +40,7 @@ const overlay = document.querySelector<HTMLDivElement>('#overlay')!
 const hudSeed = document.querySelector<HTMLSpanElement>('#hud-seed')!
 const hudScore = document.querySelector<HTMLSpanElement>('#hud-score')!
 const hudLives = document.querySelector<HTMLSpanElement>('#hud-lives')!
+const srStatus = document.querySelector<HTMLParagraphElement>('#sr-status')!
 
 let seedInfo = dailySeed()
 hudSeed.textContent = seedInfo.code
@@ -83,6 +90,18 @@ let recorded = false
 function streakLine(): string {
   const p = loadProgress(storage)
   return `Streak ${p.streak.current} · Best ${p.streak.best}`
+}
+
+function announce(msg: string | null): void {
+  if (!msg) return
+  srStatus.textContent = ''
+  // Force re-announcement of identical messages
+  requestAnimationFrame(() => { srStatus.textContent = msg })
+}
+
+function focusFirstButton(): void {
+  const btn = overlay.querySelector<HTMLButtonElement>('button')
+  btn?.focus()
 }
 
 function renderOverlay(): void {
@@ -158,20 +177,24 @@ function renderOverlay(): void {
     overlay.classList.add('hidden')
     overlay.innerHTML = ''
   }
+  if (screen !== 'playing') focusFirstButton()
 }
 
 function startGame(): void {
   screen = 'playing'
   renderOverlay()
+  announce('Game started')
 }
 function resumeGame(): void {
   screen = 'playing'
   renderOverlay()
+  announce('Game resumed')
 }
 function pauseGame(): void {
   if (screen !== 'playing') return
   screen = 'paused'
   renderOverlay()
+  announce('Paused')
 }
 function restartGame(): void {
   game = createGame(seedInfo.seed)
@@ -187,6 +210,7 @@ function onGameOver(): void {
   recordGameResult(storage, { won, score: game.state.score, date: seedInfo.date, name: loadName() || 'Player' })
   screen = 'over'
   renderOverlay()
+  announce(won ? 'Signal reached the receiver!' : 'Signal lost.')
 }
 
 const onKey = (e: KeyboardEvent) => {
@@ -213,11 +237,13 @@ function frame(now: number) {
       input.down = dy > 8
     }
     const events = game.step(input, dt)
+    const msg = announcementFor(events)
+    if (msg) announce(msg)
     if (events.some((e) => e.type === 'gameover')) onGameOver()
   }
   renderer.draw(game.state, { reducedMotion })
-  hudScore.textContent = `Score ${game.state.score}`
-  hudLives.textContent = `Lives ${game.state.lives}`
+  if (hudScore.textContent !== `Score ${game.state.score}`) hudScore.textContent = `Score ${game.state.score}`
+  if (hudLives.textContent !== `Lives ${game.state.lives}`) hudLives.textContent = `Lives ${game.state.lives}`
   raf = requestAnimationFrame(frame)
 }
 raf = requestAnimationFrame(frame)
@@ -230,5 +256,6 @@ if (import.meta.hot) {
     cancelAnimationFrame(raf)
     inputHandle.dispose()
     window.removeEventListener('keydown', onKey)
+    motionQuery?.removeEventListener?.('change', onMotionChange)
   })
 }

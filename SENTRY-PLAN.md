@@ -34,7 +34,7 @@ Keep packages/core pure TypeScript (no DOM/canvas); expose SignalTideCore.create
 - [x] 6. Build canvas renderer and keyboard/mouse/touch input
 - [x] 7. Add HUD and screens: start, daily seed, pause, game over, results
 - [x] 8. Add shareable seed code and local leaderboard
-- [ ] 9. Add accessibility, reduced motion, responsive layout, and performance pass
+- [x] 9. Add accessibility, reduced motion, responsive layout, and performance pass
 - [ ] 10. Extract plugin boundary: export core API and DOM-free adapter
 - [ ] 11. Add smoke/e2e tests and a CI check script
 - [ ] 12. Write README with how to run, test, and turn SignalTide into a plugin
