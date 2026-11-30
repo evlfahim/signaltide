@@ -1,0 +1,2 @@
+- 2026-11-30 22:54 Step 1 done: Scaffolded SignalTide Vite + TypeScript app: package.json (dev/build/preview/test/typecheck scripts, vitest), index.html, src/main.ts + style.css placeholder shell, test/smoke.test.ts. npm install, npm test (1 passed) and npm run build both succeed.
+- 2026-11-30 18:56 Step 2 done: seeded RNG (FNV-1a hash + mulberry32, range/int/pick helpers) and daily-seed utility (formatDate, dailySeed, parseSeedCode) in src/core/, with 12 unit tests in test/rng.test.ts. npm test and typecheck pass.
