@@ -36,5 +36,17 @@ export function parseSeedCode(code: string): string | null {
   const m = /^ST-(\d{8})-[0-9A-F]{6}$/.exec(code.trim().toUpperCase())
   if (!m) return null
   const s = m[1]
-  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`
+  const date = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`
+  const [y, mo, d] = date.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, mo - 1, d))
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null
+  return date
+}
+
+/** Rebuild a DailySeed from a shareable code (best effort). */
+export function seedFromCode(code: string): DailySeed | null {
+  const date = parseSeedCode(code)
+  if (!date) return null
+  const seed = `signaltide:${date}`
+  return { date, seed, code: code.trim().toUpperCase() }
 }

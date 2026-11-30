@@ -1,6 +1,6 @@
 import './style.css'
 import { createGame, type Game } from './core/game'
-import { dailySeed } from './core/dailySeed'
+import { dailySeed, seedFromCode } from './core/dailySeed'
 import { CanvasRenderer } from './render/renderer'
 import { createInput } from './input'
 import { loadProgress, recordGameResult } from './persistence'
@@ -35,10 +35,42 @@ const hudSeed = document.querySelector<HTMLSpanElement>('#hud-seed')!
 const hudScore = document.querySelector<HTMLSpanElement>('#hud-score')!
 const hudLives = document.querySelector<HTMLSpanElement>('#hud-lives')!
 
-const seedInfo = dailySeed()
+let seedInfo = dailySeed()
 hudSeed.textContent = seedInfo.code
 
 const storage = window.localStorage
+const NAME_KEY = 'signaltide:name'
+function loadName(): string {
+  try { return (storage.getItem(NAME_KEY) || '').slice(0, 16) } catch { return '' }
+}
+function saveName(n: string): void {
+  try { storage.setItem(NAME_KEY, n.slice(0, 16)) } catch { /* ignore */ }
+}
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+}
+function leaderboardHtml(): string {
+  const p = loadProgress(storage)
+  if (p.leaderboard.length === 0) return '<p class="muted">No scores yet — be the first.</p>'
+  return `<ol class="leaderboard">${p.leaderboard.map((e, i) => `<li><span>${i + 1}. ${escapeHtml(e.name)}</span><span>${e.score}${e.won ? ' ★' : ''}</span></li>`).join('')}</ol>`
+}
+function copySeedCode(): void {
+  const text = seedInfo.code
+  const done = () => {
+    const btn = document.querySelector<HTMLButtonElement>('#btn-copy')
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { if (btn) btn.textContent = 'Copy code' }, 1200) }
+  }
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text))
+  } else fallbackCopy(text)
+}
+function fallbackCopy(text: string): void {
+  const ta = document.createElement('textarea')
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'
+  document.body.appendChild(ta); ta.select()
+  try { document.execCommand('copy') } catch { /* ignore */ }
+  ta.remove()
+}
 const renderer = new CanvasRenderer(canvas)
 const inputHandle = createInput(canvas)
 
@@ -61,9 +93,42 @@ function renderOverlay(): void {
         <p class="seed-line">Daily seed <strong>${seedInfo.code}</strong></p>
         <p class="muted">${seedInfo.date} · ${streakLine()}</p>
         <p class="muted">Steer the signal through static, noise bands, gusts and fade zones to reach the receiver.</p>
+        <div class="seed-row">
+          <code id="seed-code">${seedInfo.code}</code>
+          <button class="btn btn-ghost" id="btn-copy" type="button">Copy code</button>
+        </div>
+        <form id="code-form" class="code-form">
+          <input id="code-input" type="text" placeholder="Try a code, e.g. ST-20261130-A1B2C3" aria-label="Shareable seed code" maxlength="20" />
+          <button class="btn btn-ghost" type="submit">Load</button>
+        </form>
+        <form id="name-form" class="code-form">
+          <input id="name-input" type="text" placeholder="Your name (for leaderboard)" aria-label="Your name" maxlength="16" value="${escapeHtml(loadName())}" />
+        </form>
         <button class="btn" id="btn-start">Start</button>
+        <div class="leaderboard-wrap"><h3>Leaderboard</h3>${leaderboardHtml()}</div>
       </div>`
     document.querySelector<HTMLButtonElement>('#btn-start')!.addEventListener('click', startGame)
+    document.querySelector<HTMLButtonElement>('#btn-copy')!.addEventListener('click', copySeedCode)
+    document.querySelector<HTMLFormElement>('#code-form')!.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const input = document.querySelector<HTMLInputElement>('#code-input')!
+      const parsed = seedFromCode(input.value)
+      if (parsed) {
+        seedInfo = parsed
+        hudSeed.textContent = parsed.code
+        game = createGame(parsed.seed)
+        recorded = false
+        renderOverlay()
+      } else {
+        input.setAttribute('aria-invalid', 'true')
+        input.placeholder = 'Invalid code — try ST-YYYYMMDD-XXXXXX'
+      }
+    })
+    document.querySelector<HTMLFormElement>('#name-form')!.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const input = document.querySelector<HTMLInputElement>('#name-input')!
+      saveName(input.value.trim() || 'Player')
+    })
     overlay.classList.remove('hidden')
   } else if (screen === 'paused') {
     overlay.innerHTML = `
@@ -82,6 +147,7 @@ function renderOverlay(): void {
         <h2>${won ? 'Signal Reached!' : 'Signal Lost'}</h2>
         <p class="score-big">${game.state.score}</p>
         <p class="muted">${won ? 'Win' : 'Loss'} · ${streakLine()}</p>
+        <div class="leaderboard-wrap"><h3>Leaderboard</h3>${leaderboardHtml()}</div>
         <button class="btn" id="btn-again">Play again</button>
         <button class="btn btn-ghost" id="btn-menu">Menu</button>
       </div>`
@@ -118,7 +184,7 @@ function onGameOver(): void {
   if (recorded) return
   recorded = true
   const won = game.state.status === 'won'
-  recordGameResult(storage, { won, score: game.state.score, date: seedInfo.date })
+  recordGameResult(storage, { won, score: game.state.score, date: seedInfo.date, name: loadName() || 'Player' })
   screen = 'over'
   renderOverlay()
 }
